@@ -1,6 +1,33 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## 4.27.0 - 2026-12-16
+
+### Features
+
+- Reduced the maximum size of a tracking request from 2.5 MB to 2 MB. Visitors whose data does not fit into a request are sent with the next one.
+- Reduced the default configuration refresh interval (`refreshIntervalMinute` / `refresh_interval_minute`) from 60 to 5 minutes.
+- Switched to version 4 of the SDK configuration, where the targeting conditions of a segment form a tree of nested `AND` / `OR` groups.
+- The Cookie targeting condition now supports the "without taking the name into account" operator.
+- Removed the dependencies on the `Nancy` and `3v.EvtSource` packages, which are no longer maintained. JSON is now read with `Newtonsoft.Json`, which the SDK already used, and configuration streaming uses the SDK's own client of server-sent events.
+- Removed the dependency on `System.Text.RegularExpressions`. Removed the dependency on `System.Text.Encodings.Web` from the `net462` build, and the direct dependency on it from the `net6.0` build. The `net6.0` build now depends on `Microsoft.AspNetCore.Http.Abstractions` 2.3.14 instead of 2.2.0, which brings `System.Text.Encodings.Web` 8.0.0. The `netstandard2.0` build is unchanged: it still depends on `Microsoft.AspNetCore.Http.Abstractions` 2.2.0 and on `System.Text.Encodings.Web` 4.5.1, which replaces the vulnerable 4.5.0 that `Microsoft.AspNetCore.Http.Abstractions` 2.2.0 depends on.
+- Added the project URL, the repository URL, the authors and a description to the NuGet package.
+- Added a new [`getRemoteVisitorData`][getRemoteVisitorData] overload with the `fetchPolicy` parameter. It allows skipping the request to the Data API when remote visitor data was already fetched for the visitor. A skipped call returns an empty list. The filter is not taken into account: a call is skipped even if the visitor's previous fetch used another filter. Available policies:
+  - `FetchPolicy.always()`: fetches on every call, as the other overloads do.
+  - `FetchPolicy.perSession()`: fetches once per visitor session.
+  - `FetchPolicy.maxAge(Duration)`: fetches only if the previous fetch is older than the given duration.
+
+### Bug fixes
+
+- Fixed an issue where an excluded targeting condition was met when its type was unknown to the SDK or its parameters were invalid (for example, an operator unknown to the SDK). Such a condition is now never met.
+- Fixed an issue where an excluded targeting condition was met when the SDK could not evaluate it. This applies to a condition with an invalid value (for example, an invalid regular expression), and to a condition that refers to a segment or a feature flag that cannot itself be evaluated. Such a condition is now not met when the value or the reference is needed for the visitor.
+- Fixed an error that was thrown when a Custom data or Cookie condition with the `Contains` operator checked a `null` value of the visitor's custom data or cookie. Such a value now matches nothing.
+- Fixed the Custom data condition with the `Contains` operator depending on the current culture (for example, ignoring a soft hyphen). The values are now compared character by character.
+- Fixed an issue where the respool time of a rule was ignored when visitors were assigned to the rule and its variations, so respooling an experiment or a targeted delivery did not reassign its visitors.
+- Fixed an issue where adding the mapping identifier custom data again reset the state of the visitor already linked to the user ID. Such a visitor is now kept.
+
+[getRemoteVisitorData]: https://docs.kameleoon.com/developer-docs/sdks/web-sdks/csharp-sdk#getremotevisitordata
+
 ## 4.26.0 - 2026-11-23
 ### Features
 * Added the "greater than or equal to" (`>=`) and "less than or equal to" (`<=`) operators to the following targeting conditions:
